@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แผนที่ระบุตำแหน่งของฉัน</title>
+    
+    <!-- นำเข้าไฟล์ CSS ของ Leaflet สำหรับตกแต่งแผนที่ -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        /* จัดหน้าจอให้แผนที่เต็มพื้นที่จอ และมีปุ่มอยู่ด้านบน */
+        body { 
+            margin: 0; 
+            padding: 0; 
+            font-family: Arial, sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; /* ความสูงเต็มหน้าจอ */
+        }
+        #controls { 
+            padding: 15px; 
+            text-align: center; 
+            background-color: #ffffff; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        button { 
+            padding: 12px 24px; 
+            font-size: 16px; 
+            font-weight: bold;
+            cursor: pointer; 
+            background-color: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button:active {
+            background-color: #0056b3;
+        }
+        #map { 
+            flex: 1; /* ให้แผนที่ขยายเต็มพื้นที่ที่เหลือ */
+            width: 100%; 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ส่วนปุ่มกด -->
+    <div id="controls">
+        <button onclick="findMyLocation()">📍 ค้นหาตำแหน่งของฉัน</button>
+    </div>
+
+    <!-- ส่วนแสดงแผนที่ -->
+    <div id="map"></div>
+
+    <!-- นำเข้าไฟล์ JavaScript ของ Leaflet สำหรับสั่งงานแผนที่ -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // 1. สร้างแผนที่และตั้งค่าเริ่มต้นให้อยู่ที่ประเทศไทย (ซูมระดับ 6)
+        let map = L.map('map').setView([13.7563, 100.5018], 6);
+
+        // 2. โหลดภาพแผนที่ของจริงจาก OpenStreetMap (ฟรี) มาแสดง
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        let userMarker; // ตัวแปรสำหรับเก็บหมุดตำแหน่งของคุณ
+
+        // 3. ฟังก์ชันสำหรับหาตำแหน่ง GPS เมื่อกดปุ่ม
+        function findMyLocation() {
+            // เช็กว่ามือถือ/เบราว์เซอร์รองรับ GPS หรือไม่
+            if (navigator.geolocation) {
+                // เริ่มค้นหาตำแหน่ง
+                navigator.geolocation.getCurrentPosition(
+                    // กรณีหาตำแหน่งสำเร็จ
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+
+                        // เลื่อนแผนที่และซูมเข้าไปที่พิกัดของคุณ (ซูมระดับ 16)
+                        map.setView([lat, lng], 16);
+
+                        // ถ้ามีหมุดเก่าอยู่บนแผนที่ ให้ลบออกก่อน
+                        if (userMarker) {
+                            map.removeLayer(userMarker);
+                        }
+
+                        // ปักหมุดใหม่ตรงตำแหน่งปัจจุบัน
+                        userMarker = L.marker([lat, lng]).addTo(map)
+                            .bindPopup("<b>คุณอยู่ที่นี่!</b>") // ข้อความเด้งขึ้นมา
+                            .openPopup();
+                    },
+                    // กรณีหาตำแหน่งไม่สำเร็จ หรือผู้ใช้ไม่อนุญาต
+                    function(error) {
+                        alert("ไม่สามารถระบุตำแหน่งได้ กรุณากดอนุญาต (Allow) ให้เว็บไซต์เข้าถึง GPS ของคุณ");
+                    }
+                );
+            } else {
+                alert("อุปกรณ์หรือเบราว์เซอร์ของคุณไม่รองรับการค้นหาตำแหน่ง");
+            }
+        }
+    </script>
+</body>
+</html>
